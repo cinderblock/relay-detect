@@ -1,0 +1,51 @@
+{
+  "name": "relay-detect",
+  "version": "0.1.0",
+  "description": "Tell when a client reaches you through iCloud Private Relay, Cloudflare WARP, or your own network's public IP.",
+  "license": "MIT",
+  "author": "Cameron Tacklind",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cinderblock/relay-detect.git"
+  },
+  "keywords": [
+    "icloud-private-relay",
+    "private-relay",
+    "cloudflare-warp",
+    "ip",
+    "cidr",
+    "vpn-detection"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "bun": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./trace": {
+      "types": "./dist/trace.d.ts",
+      "bun": "./src/trace.ts",
+      "default": "./dist/trace.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "format": "prettier --write .",
+    "lint": "prettier --check .",
+    "check": "bun run typecheck && bun run lint && bun test",
+    "prepack": "bun run build"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "prettier": "^3.10.1",
+    "typescript": "^7.0.2"
+  }
+}
