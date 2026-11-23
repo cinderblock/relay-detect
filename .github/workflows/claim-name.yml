@@ -1,0 +1,45 @@
+name: Claim npm name
+
+# ONE-OFF. npm can't configure trusted publishing on a package that doesn't
+# exist yet, so this publishes an empty 0.0.0 placeholder to create it. It uses
+# a short-lived token stored only on the `npm-claim` environment. Once trusted
+# publishing is set up, delete this file, the secret, and the environment:
+# every real release goes through release.yml, with no token.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  claim:
+    runs-on: ubuntu-latest
+    environment: npm-claim
+    permissions:
+      contents: read
+      id-token: write # provenance
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Build the placeholder
+        run: |
+          mkdir placeholder
+          cd placeholder
+          cat > package.json <<'EOF'
+          {
+            "name": "relay-detect",
+            "version": "0.0.0",
+            "description": "Placeholder claiming the name. Real releases come from https://github.com/cinderblock/relay-detect CI.",
+            "license": "MIT",
+            "repository": { "type": "git", "url": "git+https://github.com/cinderblock/relay-detect.git" }
+          }
+          EOF
+          printf '# relay-detect\n\nPlaceholder. See https://github.com/cinderblock/relay-detect\n' > README.md
+      - name: Publish 0.0.0
+        working-directory: placeholder
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
