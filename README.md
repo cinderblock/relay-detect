@@ -73,6 +73,12 @@ bun run check   # typecheck, prettier, tests
 bun run build   # dist/ for Node consumers
 ```
 
+## Releasing
+
+Push a version tag that matches `package.json` (`git tag v0.1.0 && git push origin v0.1.0`).
+`.github/workflows/release.yml` publishes the tarball CI built, with provenance, through npm trusted publishing. Never
+publish from a workstation: `prepublishOnly` refuses outside CI.
+
 ## License
 
 MIT

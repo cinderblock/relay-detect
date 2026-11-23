@@ -3,6 +3,11 @@ on:
   push:
     branches: [master]
   pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -12,15 +17,33 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run check
       - run: bun run build
+      # The tarball release.yml publishes: exactly what was built and tested here.
+      - run: |
+          npm pack --ignore-scripts
+          tar -tzf relay-detect-*.tgz | sort
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: relay-detect-*.tgz
+
   node:
-    # The package targets Node too: make sure the built output loads there.
+    # The package targets Node too: make sure the packed tarball loads there.
+    needs: check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
-      - run: bun install --frozen-lockfile
-      - run: bun run build
-      - run: node -e "import('./dist/index.js').then(m => { const s = m.RangeSet.fromCidrs(['10.0.0.0/8']); if (!s.has('10.1.2.3')) process.exit(1); console.log('node ok'); })"
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+      - run: |
+          npm init -y >/dev/null
+          npm install ./relay-detect-*.tgz
+          node --input-type=module -e "
+            const m = await import('relay-detect');
+            const t = await import('relay-detect/trace');
+            if (!m.RangeSet.fromCidrs(['10.0.0.0/8']).has('10.1.2.3')) process.exit(1);
+            if (t.parseCloudflareTrace('ip=1.2.3.4\nwarp=on')?.warp !== 'on') process.exit(1);
+            console.log('node ok');
+          "
